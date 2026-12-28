@@ -5,7 +5,7 @@ Convert Markdown copied from ChatGPT and other LLMs (Persian, Arabic or Hebrew, 
 Pasting LLM output into Word or a browser usually breaks in the same ways. `rtlify` targets each of them:
 
 | Problem | What rtlify does |
-| --- | --- |
+|---|---|
 | A Persian paragraph that starts with an English word turns left-to-right | Direction is decided by the **majority of words**, not the first strong character |
 | Punctuation and parentheses land in the wrong place | English runs are isolated (`<bdi>` in HTML, per-run RTL flags in DOCX) and sentence punctuation stays outside them |
 | Numbers and bullets appear on the wrong side | Direction is set on the whole list, so markers sit on the right in Persian lists |
@@ -40,7 +40,7 @@ node rtlify.mjs input.md --fragment                # HTML body only, to embed in
 ### Options
 
 | Option | Description |
-| --- | --- |
+|---|---|
 | `-o, --out <file>` | Write to a file instead of stdout. A `.docx` extension selects DOCX output. |
 | `--format html\|docx` | Output format. Default: from the `--out` extension, otherwise `html`. |
 | `--fragment` | HTML only. Output just the body, with no `<html>`, CSS or KaTeX stylesheet link. |
@@ -79,6 +79,7 @@ A standalone page with `dir` on every block, `<bdi>` around language runs, left-
 - Lists use real Word numbering (bullets, `1.` / `a.` / `i.` by level, restarting per list).
 - Code blocks are one left-aligned, monospaced paragraph per line, so indentation is preserved.
 - Tables are mirrored for RTL, with a shaded header row.
+- Links are real Word hyperlinks (blue, underlined, with the Markdown `"title"` as tooltip). URLs and e-mail addresses stay one unbroken left-to-right unit inside Persian text, and sentence punctuation after them stays on the correct side. In-document links such as `[text](#heading-slug)` jump to the heading (every heading becomes a bookmark, GitHub-style slugs, Persian slugs and percent-encoded forms both work); a `#…` link with no matching heading is kept as plain text instead of becoming a dead link.
 - Equations become native Word equations through pandoc. The script also fixes the element order in pandoc's equation XML so strict consumers accept it.
 - The ZIP is written without folder entries, which avoids a known Word co-editing problem.
 
@@ -97,7 +98,7 @@ const buf = await buildDocx(markdown, { ratio: 0.4, forcedDir: 'auto', fonts });
 ## Project layout
 
 | File | Purpose |
-| --- | --- |
+|---|---|
 | `rtlify.mjs` | CLI and HTML output |
 | `core.mjs` | Shared logic: script and direction detection, run segmentation, math normalization, markdown-it setup |
 | `docx-writer.mjs` | Markdown to DOCX, including equation conversion |
@@ -109,6 +110,7 @@ const buf = await buildDocx(markdown, { ratio: 0.4, forcedDir: 'auto', fonts });
 - **Equations in DOCX need Word to verify.** LibreOffice builds without the Math module do not render Word equations at all, so a blank space there does not mean the file is broken. If pandoc cannot parse a formula, that formula falls back to LaTeX text.
 - **Joined multi-line math.** An indented multi-line `\[ … \]` (inside a list item) is joined onto one line, so a `%` TeX comment inside it would comment out the rest of the formula.
 - **Blockquotes in DOCX** are shaded and indented, without a side bar, because Word swaps left and right on RTL paragraphs.
+- **Relative links** (`./other.md`) are written as-is. Word resolves them relative to the folder the DOCX is opened from, so they only work if the target sits next to the file.
 - **Not supported in DOCX:** images (replaced by `[alt text]`), footnotes, task-list checkboxes. Raw HTML in the Markdown is escaped and shown as text in both formats.
 - **Pipes in table cells.** A literal `|` inside a Markdown table cell (for example `\pi(a|s)`) must be escaped as `\|`, as in any Markdown table.
 - **Ordered-list markers in browsers.** Some browsers display `1.` as `.1` in RTL lists. This is the browser's bidi handling of the marker; a `li::marker` CSS rule can change it.
